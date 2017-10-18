@@ -1,6 +1,6 @@
 Here follows an in-depth description of how rules are processed. This was auto-generated from our Mocha test runner output, but should give you a very detail run-down of what to expect, and what is supported and not supported.
 
-# TOC
+# Contents
    - [IngoToZimbraConverter](#ingotozimbraconverter)
      - [when initialised with a command line interface](#ingotozimbraconverter-when-initialised-with-a-command-line-interface)
      - [when the data is found in the database](#ingotozimbraconverter-when-the-data-is-found-in-the-database)
@@ -18,7 +18,6 @@ sets the script version.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator, BadExpressionStatementJS
 expect(commandLineInterface.version).to.have.been.called;
 ```
 
@@ -26,7 +25,6 @@ sets the application description version.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator
 expect(commandLineInterface.description).to.have.been.calledWith("Read Horde / Ingo rules from the preferences database and write a script which can be piped to Zimbra's zmprov command.");
 ```
 
@@ -34,7 +32,6 @@ expects the mailbox argument.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator
 expect(commandLineInterface.arguments).to.have.been.calledWith('<mailbox>');
 ```
 
@@ -42,7 +39,6 @@ expects the database host option.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator
 expect(commandLineInterface.option).to.have.been.calledWith('-H, --database-host <host>', 'Database host (default localhost)');
 ```
 
@@ -50,7 +46,6 @@ expects the database port option.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator
 expect(commandLineInterface.option).to.have.been.calledWith('-P, --database-port <port>', 'Database port (default 3306)');
 ```
 
@@ -58,7 +53,6 @@ expects the database option.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator
 expect(commandLineInterface.option).to.have.been.calledWith('-d, --database <database>', 'Database name (default horde)');
 ```
 
@@ -66,7 +60,6 @@ expects the database user option.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator
 expect(commandLineInterface.option).to.have.been.calledWith('-u, --database-user <user>', 'Database user name');
 ```
 
@@ -74,7 +67,6 @@ expects the database password option.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator
 expect(commandLineInterface.option).to.have.been.calledWith('-p, --database-password <password>', 'Database password');
 ```
 
@@ -82,7 +74,6 @@ expects the no-exit flag.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator
 expect(commandLineInterface.option).to.have.been.calledWith('-n, --no-exit', 'Suppress writing of exit statements');
 ```
 
@@ -90,7 +81,6 @@ expects the debug flag.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator
 expect(commandLineInterface.option).to.have.been.calledWith('-D, --debug', 'Write warnings when skipping invalid or unwanted rules');
 ```
 
@@ -98,7 +88,6 @@ sets a callback action for the command line interface.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator, BadExpressionStatementJS
 expect(commandLineInterface.action).to.have.been.called;
 ```
 
@@ -106,7 +95,6 @@ parses the command line arguments.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable, JSAnnotator, BadExpressionStatementJS
 expect(commandLineInterface.parse).to.have.been.calledWith(process.argv);
 ```
 
@@ -119,7 +107,6 @@ const query = 'SELECT pref_uid AS mailbox_id, pref_value as rules ' +
     'AND pref_scope = ? ' +
     'AND pref_name = ?';
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(databaseInstance.exec).to.have.been.calledWith(query, ['foo', 'ingo', 'rules']);
 ```
 
@@ -134,7 +121,6 @@ const rules = {
 };
 databaseInstance.exec = sandbox.stub().returnsPromise().resolves([{rules: rules}]);
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(rules.normalize).to.have.been.calledWith('NFC');
 ```
 
@@ -149,7 +135,6 @@ const rules = {
 };
 databaseInstance.exec = sandbox.stub().returnsPromise().resolves([{rules: rules}]);
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(normalizedString.replace).to.have.been.calledWith(/s:(\d+):"(.*?)";/gu, sinon.match.any);
 ```
 
@@ -160,7 +145,6 @@ const rules = '{s:10:"Some Rules"}';
 phpSerializer.unserialize = sandbox.stub().returns(returnedRules);
 databaseInstance.exec = sandbox.stub().returnsPromise().resolves([{rules: rules}]);
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(phpSerializer.unserialize).to.have.been.calledWith(rules);
 ```
 
@@ -170,7 +154,6 @@ correctly calculates the lengths of unicode strings when passing them to the pol
 databaseInstance.exec = sandbox.stub().returnsPromise().resolves([{rules: 's:33:"String with multibyte character é";'}]);
 phpSerializer.unserialize = sandbox.stub().returns(returnedRules);
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(phpSerializer.unserialize).to.have.been.calledWith('s:34:"String with multibyte character é";');
 ```
 
@@ -180,7 +163,6 @@ writes out a command to set the mailbox.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('sm foo@bar.com \n');
 ```
 
@@ -188,7 +170,6 @@ includes two exit statements to make sure that zmprov exits automatically.
 
 ```js
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('exit\nexit\n');
 ```
 
@@ -197,7 +178,6 @@ omits the exist statements if the no-exit flag was specified.
 ```js
 commandLineInterface.exit = false;
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.not.have.been.calledWith('exit\nexit\n');
 ```
 
@@ -238,7 +218,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "Duplicate Rule Name 2" active all address "From" all is "baz@baz.com"  keep  \n');
 ```
 
@@ -265,7 +244,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "Bullshit rule name \\\\" active all address "From" all is "bar@baz.com"  keep  \n');
 ```
 
@@ -292,7 +270,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "Rule with bullshit value" active all address "From" all is "\\"bar@baz.com\\""  keep  \n');
 ```
 
@@ -319,7 +296,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "Rule with bullshit value" active all address "From" all is "\\"bar@baz.com\\""  keep  \n');
 ```
 
@@ -346,7 +322,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active all address "From" all is "bar@baz.com"  keep  \n');
 ```
 
@@ -373,7 +348,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "Another Rule" active any address "From" all contains "baz@baz.com"  keep  stop\n');
 ```
 
@@ -405,7 +379,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active any address "From" all contains "baz@baz.com" header "subject"  contains "SOMETHING"  fileinto "Some/Folder" \n');
 ```
 
@@ -437,7 +410,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active any address "From" all contains "baz@baz.com" header "subject"  contains "SOMETHING"  discard  stop\n');
 ```
 
@@ -464,7 +436,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  contains "SOMETHING"  redirect "foo@foo.com" stop\n');
 ```
 
@@ -491,7 +462,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  contains "SOMETHING"  keep redirect "foo@foo.com" stop\n');
 ```
 
@@ -518,7 +488,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  contains "SOMETHING"  discard  stop\n');
 ```
 
@@ -545,7 +514,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  contains "SOMETHING"  keep fileinto "Another/Folder" stop\n');
 ```
 
@@ -572,7 +540,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Notify Rule" active all header "subject"  contains "SOMETHING"  notify "foo@bar.com" "Delivery notification" "A message has been delivered to your account which matched notification rule \\"A Notify Rule\\"" stop\n');
 ```
 
@@ -604,7 +571,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@baz.com"  keep  \n');
 ```
 
@@ -636,7 +602,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "Condition with no field Rule" active any address "From" all is "bar@baz-nofield.com"  keep  \n');
 ```
 
@@ -668,7 +633,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-regex.com"  keep  \n');
 ```
 
@@ -700,7 +664,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-less.com"  keep  \n');
 ```
 
@@ -732,7 +695,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-greater.com"  keep  \n');
 ```
 
@@ -764,7 +726,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-less-equal.com"  keep  \n');
 ```
 
@@ -796,7 +757,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-greater-equal.com"  keep  \n');
 ```
 
@@ -828,7 +788,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-over.com"  keep  \n');
 ```
 
@@ -860,7 +819,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-under.com"  keep  \n');
 ```
 
@@ -892,7 +850,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-greater-than-not-size.com"  keep  \n');
 ```
 
@@ -924,7 +881,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-invalid-size.com"  keep  \n');
 ```
 
@@ -951,7 +907,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  contains "SOMETHING"  discard  \n');
 ```
 
@@ -978,7 +933,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  contains "SOMETHING"  discard  \n');
 ```
 
@@ -1005,7 +959,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  not_contains "SOMETHING"  discard  \n');
 ```
 
@@ -1032,7 +985,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  not_contains "SOMETHING"  discard  \n');
 ```
 
@@ -1059,7 +1011,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  contains "SOMETHING"  discard  \n');
 ```
 
@@ -1086,7 +1037,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  not_contains "SOMETHING"  discard  \n');
 ```
 
@@ -1113,7 +1063,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Not Exist Rule" active all header "subject"  not_contains "SOMETHING"  discard  \n');
 ```
 
@@ -1140,7 +1089,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "An Exists Rule" active all header "subject"  contains "SOMETHING"  discard  \n');
 ```
 
@@ -1167,7 +1115,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Size Greater Than Rule" active all size over "500K"  discard  \n');
 ```
 
@@ -1194,7 +1141,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Size Less Than Rule" active all size under "2M"  discard  \n');
 ```
 
@@ -1221,7 +1167,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Lowercase Size Rule" active all size under "2M"  discard  \n');
 ```
 
@@ -1248,7 +1193,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Spaced Size Rule" active all size under "2K"  discard  \n');
 ```
 
@@ -1275,7 +1219,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Malformed Size Rule" active all size over "1M"  discard  \n');
 ```
 
@@ -1302,7 +1245,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Spaced Size Rule" active all size under "1"  discard  \n');
 ```
 
@@ -1321,7 +1263,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping Ingo default rule "Whitelist"');
 ```
 
@@ -1339,7 +1280,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping Ingo default rule "Vacation"');
 ```
 
@@ -1356,7 +1296,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping Ingo default rule "Blacklist"');
 ```
 
@@ -1373,7 +1312,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping Ingo default rule "Forward"');
 ```
 
@@ -1399,7 +1337,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping redundant spam rule "spam"');
 ```
 
@@ -1425,7 +1362,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping SMS notification rule "sms-notify"');
 ```
 
@@ -1446,7 +1382,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping rule "Some Rule" because it has no valid conditions');
 ```
 
@@ -1472,7 +1407,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping rule "Some Copy To Path Rule" because it requires an action value but provided none');
 ```
 
@@ -1498,7 +1432,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping rule "Some Redirect Rule" because it requires an action value but provided none');
 ```
 
@@ -1524,7 +1457,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping rule "Some Keep And File Rule" because it requires an action value but provided none');
 ```
 
@@ -1551,7 +1483,6 @@ phpSerializer.unserialize = () => {
     return returnedRules;
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# Skipping flag rule "A Flag Rule" because Zimbra rejects flag rules, even though they are claimed to be valid in the documentation');
 ```
 
@@ -1564,7 +1495,6 @@ phpSerializer.unserialize = () => {
     return [];
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# No rules found for foo@bar.com');
 ```
 
@@ -1575,7 +1505,6 @@ phpSerializer.unserialize = () => {
     return [];
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('exit\n');
 ```
 
@@ -1587,7 +1516,6 @@ phpSerializer.unserialize = () => {
     return [];
 };
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.not.have.been.calledWith('exit\n');
 ```
 
@@ -1598,7 +1526,6 @@ logs the problem and skips the mailbox entirely.
 ```js
 databaseInstance.exec = sandbox.stub().returnsPromise().resolves([]);
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# No Ingo preferences found for foo@bar.com');
 ```
 
@@ -1608,6 +1535,5 @@ omits the exit statement if the no-exit flag was specified.
 commandLineInterface.exit = false;
 databaseInstance.exec = sandbox.stub().returnsPromise().resolves([]);
 converter.initialiseApplication();
-// noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.not.have.been.calledWith('exit\n');
 ```
