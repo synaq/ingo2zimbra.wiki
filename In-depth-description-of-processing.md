@@ -7,6 +7,7 @@ Here follows an in-depth description of how rules are processed. This was auto-g
      - [when valid rules are returned](#ingotozimbraconverter-when-valid-rules-are-returned)
      - [when invalid or superfluous rules are returned](#ingotozimbraconverter-when-invalid-or-superfluous-rules-are-returned)
      - [when no rules are returned](#ingotozimbraconverter-when-no-rules-are-returned)
+     - [when no Ingo preferences data is found at all](#ingotozimbraconverter-when-no-ingo-preferences-data-is-found-at-all)
 <a name=""></a>
  
 <a name="ingotozimbraconverter"></a>
@@ -77,6 +78,14 @@ converter.initialiseApplication();
 expect(commandLineInterface.option).to.have.been.calledWith('-p, --database-password <password>', 'Database password');
 ```
 
+expects the no-exit flag.
+
+```js
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable, JSAnnotator
+expect(commandLineInterface.option).to.have.been.calledWith('-n, --no-exit', 'Suppress writing of exit statements');
+```
+
 expects the debug flag.
 
 ```js
@@ -126,7 +135,7 @@ const rules = {
 databaseInstance.exec = sandbox.stub().returnsPromise().resolves([{rules: rules}]);
 converter.initialiseApplication();
 // noinspection JSUnresolvedVariable
-expect(rules.normalize).to.have.been.calledWith('NFKD');
+expect(rules.normalize).to.have.been.calledWith('NFC');
 ```
 
 fixes the incorrect string lengths in the rule string after normalizing it.
@@ -155,6 +164,16 @@ converter.initialiseApplication();
 expect(phpSerializer.unserialize).to.have.been.calledWith(rules);
 ```
 
+correctly calculates the lengths of unicode strings when passing them to the polyfill.
+
+```js
+databaseInstance.exec = sandbox.stub().returnsPromise().resolves([{rules: 's:33:"String with multibyte character é";'}]);
+phpSerializer.unserialize = sandbox.stub().returns(returnedRules);
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(phpSerializer.unserialize).to.have.been.calledWith('s:34:"String with multibyte character é";');
+```
+
 <a name="ingotozimbraconverter-when-valid-rules-are-returned"></a>
 ## when valid rules are returned
 writes out a command to set the mailbox.
@@ -171,6 +190,15 @@ includes two exit statements to make sure that zmprov exits automatically.
 converter.initialiseApplication();
 // noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('exit\nexit\n');
+```
+
+omits the exist statements if the no-exit flag was specified.
+
+```js
+commandLineInterface.exit = false;
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.not.have.been.calledWith('exit\nexit\n');
 ```
 
 makes sure that all rule names for the mailbox are unique.
@@ -239,6 +267,60 @@ phpSerializer.unserialize = () => {
 converter.initialiseApplication();
 // noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "Bullshit rule name \\\\" active all address "From" all is "bar@baz.com"  keep  \n');
+```
+
+properly escapes double quotes if they appear in condition values.
+
+```js
+returnedRules = [
+    {
+        action: '1',
+        'action-value': null,
+        combine: '1',
+        conditions: [
+            {
+                field: 'From',
+                match: 'is',
+                value: '"bar@baz.com"'
+            }
+        ],
+        name: 'Rule with bullshit value',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "Rule with bullshit value" active all address "From" all is "\\"bar@baz.com\\""  keep  \n');
+```
+
+does not blindly double escape double quotes if they are already escaped.
+
+```js
+returnedRules = [
+    {
+        action: '1',
+        'action-value': null,
+        combine: '1',
+        conditions: [
+            {
+                field: 'From',
+                match: 'is',
+                value: '\\"bar@baz.com\\"'
+            }
+        ],
+        name: 'Rule with bullshit value',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "Rule with bullshit value" active all address "From" all is "\\"bar@baz.com\\""  keep  \n');
 ```
 
 translates action 1 to a keep rule.
@@ -523,7 +605,7 @@ phpSerializer.unserialize = () => {
 };
 converter.initialiseApplication();
 // noinspection JSUnresolvedVariable
-expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active all address "From" all is "bar@baz.com"  keep  \n');
+expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@baz.com"  keep  \n');
 ```
 
 ignores conditions with no field.
@@ -654,6 +736,198 @@ converter.initialiseApplication();
 expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-greater.com"  keep  \n');
 ```
 
+ignores unsupported "less than or equal to" conditions.
+
+```js
+returnedRules = [
+    {
+        action: '1',
+        'action-value': null,
+        combine: '2',
+        conditions: [
+            {
+                field: 'From',
+                match: 'less than or equal to',
+                value: 'foo@foo.com'
+            },
+            {
+                field: 'From',
+                match: 'is',
+                value: 'bar@bar-less-equal.com'
+            }
+        ],
+        name: 'The Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-less-equal.com"  keep  \n');
+```
+
+ignores unsupported "greater than or equal to" conditions.
+
+```js
+returnedRules = [
+    {
+        action: '1',
+        'action-value': null,
+        combine: '2',
+        conditions: [
+            {
+                field: 'From',
+                match: 'greater than or equal to',
+                value: 'foo@foo.com'
+            },
+            {
+                field: 'From',
+                match: 'is',
+                value: 'bar@bar-greater-equal.com'
+            }
+        ],
+        name: 'The Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-greater-equal.com"  keep  \n');
+```
+
+ignores unsupported "over" conditions.
+
+```js
+returnedRules = [
+    {
+        action: '1',
+        'action-value': null,
+        combine: '2',
+        conditions: [
+            {
+                field: 'From',
+                match: 'over',
+                value: 'foo@foo.com'
+            },
+            {
+                field: 'From',
+                match: 'is',
+                value: 'bar@bar-over.com'
+            }
+        ],
+        name: 'The Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-over.com"  keep  \n');
+```
+
+ignores unsupported "under" conditions.
+
+```js
+returnedRules = [
+    {
+        action: '1',
+        'action-value': null,
+        combine: '2',
+        conditions: [
+            {
+                field: 'From',
+                match: 'under',
+                value: 'foo@foo.com'
+            },
+            {
+                field: 'From',
+                match: 'is',
+                value: 'bar@bar-under.com'
+            }
+        ],
+        name: 'The Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-under.com"  keep  \n');
+```
+
+ignores unsupported "greater than" conditions on fields other than size.
+
+```js
+returnedRules = [
+    {
+        action: '1',
+        'action-value': null,
+        combine: '2',
+        conditions: [
+            {
+                field: 'From',
+                match: 'greater than',
+                value: 'foo@foo.com'
+            },
+            {
+                field: 'From',
+                match: 'is',
+                value: 'bar@bar-greater-than-not-size.com'
+            }
+        ],
+        name: 'The Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-greater-than-not-size.com"  keep  \n');
+```
+
+ignores size conditions with no match value.
+
+```js
+returnedRules = [
+    {
+        action: '1',
+        'action-value': null,
+        combine: '2',
+        conditions: [
+            {
+                field: 'Size',
+                match: 'greater than',
+                value: ''
+            },
+            {
+                field: 'From',
+                match: 'is',
+                value: 'bar@bar-invalid-size.com'
+            }
+        ],
+        name: 'The Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "The Rule" active any address "From" all is "bar@bar-invalid-size.com"  keep  \n');
+```
+
 remaps "begins with" matches to "contains".
 
 ```js
@@ -706,6 +980,60 @@ phpSerializer.unserialize = () => {
 converter.initialiseApplication();
 // noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  contains "SOMETHING"  discard  \n');
+```
+
+remaps "not begins with" matches to "not_contains".
+
+```js
+returnedRules = [
+    {
+        action: '3',
+        'action-value': null,
+        combine: '1',
+        conditions: [
+            {
+                field: 'Subject',
+                match: 'not begins with',
+                value: 'SOMETHING'
+            }
+        ],
+        name: 'A Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  not_contains "SOMETHING"  discard  \n');
+```
+
+remaps "not ends with" matches to "not_contains".
+
+```js
+returnedRules = [
+    {
+        action: '3',
+        'action-value': null,
+        combine: '1',
+        conditions: [
+            {
+                field: 'Subject',
+                match: 'not ends with',
+                value: 'SOMETHING'
+            }
+        ],
+        name: 'A Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "A Rule" active all header "subject"  not_contains "SOMETHING"  discard  \n');
 ```
 
 remaps "equal" matches to "is".
@@ -868,6 +1196,114 @@ phpSerializer.unserialize = () => {
 converter.initialiseApplication();
 // noinspection JSUnresolvedVariable
 expect(process.stdout.write).to.have.been.calledWith('afrl "A Size Less Than Rule" active all size under "2M"  discard  \n');
+```
+
+translates size rules with lowercase modifyers into the correct Zimbra format.
+
+```js
+returnedRules = [
+    {
+        action: '3',
+        'action-value': null,
+        combine: '1',
+        conditions: [
+            {
+                field: 'size',
+                match: 'less than',
+                value: '2mb'
+            }
+        ],
+        name: 'A Lowercase Size Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "A Lowercase Size Rule" active all size under "2M"  discard  \n');
+```
+
+translates size rules with spaces into the correct Zimbra format.
+
+```js
+returnedRules = [
+    {
+        action: '3',
+        'action-value': null,
+        combine: '1',
+        conditions: [
+            {
+                field: 'size',
+                match: 'less than',
+                value: '2 kb'
+            }
+        ],
+        name: 'A Spaced Size Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "A Spaced Size Rule" active all size under "2K"  discard  \n');
+```
+
+translates size rules with known malformed sizes into the correct Zimbra format.
+
+```js
+returnedRules = [
+    {
+        action: '3',
+        'action-value': null,
+        combine: '1',
+        conditions: [
+            {
+                field: 'size',
+                match: 'greater than',
+                value: '1mg'
+            }
+        ],
+        name: 'A Malformed Size Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "A Malformed Size Rule" active all size over "1M"  discard  \n');
+```
+
+rounds up fractional size rules to the nearest full denominator.
+
+```js
+returnedRules = [
+    {
+        action: '3',
+        'action-value': null,
+        combine: '1',
+        conditions: [
+            {
+                field: 'size',
+                match: 'less than',
+                value: '0.01'
+            }
+        ],
+        name: 'A Spaced Size Rule',
+        stop: null
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('afrl "A Spaced Size Rule" active all size under "1"  discard  \n');
 ```
 
 <a name="ingotozimbraconverter-when-invalid-or-superfluous-rules-are-returned"></a>
@@ -1040,6 +1476,58 @@ converter.initialiseApplication();
 expect(console.warn).to.have.been.calledWith('# Skipping rule "Some Copy To Path Rule" because it requires an action value but provided none');
 ```
 
+skips rules with action 4 which have no action value.
+
+```js
+returnedRules = [
+    {
+        action: '4',
+        'action-value': '',
+        combine: '1',
+        conditions: [
+            {
+                field: 'subject',
+                match: 'contains',
+                value: 'Something'
+            }
+        ],
+        name: 'Some Redirect Rule'
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(console.warn).to.have.been.calledWith('# Skipping rule "Some Redirect Rule" because it requires an action value but provided none');
+```
+
+skips rules with action 11 which have no action value.
+
+```js
+returnedRules = [
+    {
+        action: '11',
+        'action-value': '',
+        combine: '1',
+        conditions: [
+            {
+                field: 'subject',
+                match: 'contains',
+                value: 'Something'
+            }
+        ],
+        name: 'Some Keep And File Rule'
+    }
+];
+phpSerializer.unserialize = () => {
+    return returnedRules;
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(console.warn).to.have.been.calledWith('# Skipping rule "Some Keep And File Rule" because it requires an action value but provided none');
+```
+
 skips flag rules as those are claimed to be supported by Zimbra documentation, but rejected in practice.
 
 ```js
@@ -1078,4 +1566,48 @@ phpSerializer.unserialize = () => {
 converter.initialiseApplication();
 // noinspection JSUnresolvedVariable
 expect(console.warn).to.have.been.calledWith('# No rules found for foo@bar.com');
+```
+
+writes an exit statement so that the script would still terminate properly.
+
+```js
+phpSerializer.unserialize = () => {
+    return [];
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.have.been.calledWith('exit\n');
+```
+
+omits the exit statement if the no-exit flag was specified.
+
+```js
+commandLineInterface.exit = false;
+phpSerializer.unserialize = () => {
+    return [];
+};
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.not.have.been.calledWith('exit\n');
+```
+
+<a name="ingotozimbraconverter-when-no-ingo-preferences-data-is-found-at-all"></a>
+## when no Ingo preferences data is found at all
+logs the problem and skips the mailbox entirely.
+
+```js
+databaseInstance.exec = sandbox.stub().returnsPromise().resolves([]);
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(console.warn).to.have.been.calledWith('# No Ingo preferences found for foo@bar.com');
+```
+
+omits the exit statement if the no-exit flag was specified.
+
+```js
+commandLineInterface.exit = false;
+databaseInstance.exec = sandbox.stub().returnsPromise().resolves([]);
+converter.initialiseApplication();
+// noinspection JSUnresolvedVariable
+expect(process.stdout.write).to.not.have.been.calledWith('exit\n');
 ```
