@@ -1,4 +1,4 @@
-Here follows an in depth description of how rules are processed. This was auto-generated from our Mocha test runner output, but should give you a very detail run-down of what to expect, and what is supported and not supported.
+Here follows an in depth description of how rules are processed. This was auto-generated from our Mocha test runner output, but should give you a very detailed run-down of what to expect, and what is supported and not supported.
 
 # Contents
    - [IngoToZimbraConverter](#ingotozimbraconverter)
